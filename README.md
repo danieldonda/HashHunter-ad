@@ -1,4 +1,4 @@
-# 🔐 AD Password Audit 
+# 🔐 HashHunter-AD
 
 > **Ferramenta PowerShell para auditoria de qualidade de senhas no Active Directory**  
 > Integração com dicionários personalizados e base de dados [Have I Been Pwned (HIBP)](https://haveibeenpwned.com/Passwords)
@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/DSInternals-required-orange" />
   <img src="https://img.shields.io/badge/Windows%20Server-2016%2B-lightgrey?logo=windows" />
   <img src="https://img.shields.io/badge/Hackers%20Hive-danieldonda.com-cyan" />
+  <img src="https://img.shields.io/github/license/danieldonda/HashHunter-ad" />
 </p>
 
 ---
@@ -36,12 +37,12 @@
 
 ## 🔎 Visão Geral
 
-Este script PowerShell utiliza o módulo **DSInternals** para extrair e auditar os hashes de senha de todos os usuários do Active Directory, identificando:
+**HashHunter-AD** é um script PowerShell que utiliza o módulo **DSInternals** para extrair e auditar os hashes de senha de todos os usuários do Active Directory, identificando:
 
 - Senhas em branco ou nulas
 - Senhas idênticas entre usuários
-- Senhas presentes em listas de dicionários
-- Senhas comprometidas em vazamentos reais (via base HIBP NTLM)
+- Senhas presentes em listas de dicionários personalizados
+- Senhas comprometidas em vazamentos reais (via base HIBP NTLM com +1 bilhão de hashes)
 
 > ⚠️ **Uso exclusivamente autorizado.** Execute apenas em ambientes nos quais você possui permissão explícita para realizar testes de segurança.
 
@@ -85,24 +86,25 @@ Get-Module -ListAvailable DSInternals
 
 ```powershell
 # Via Git
-git clone https://github.com/SEU-USUARIO/ad-password-audit.git
-cd ad-password-audit
+git clone https://github.com/danieldonda/HashHunter-ad.git
+cd HashHunter-ad
 
-# Ou baixe o ZIP e extraia em:
-C:\scripts\
+# Ou baixe o ZIP diretamente:
+# https://github.com/danieldonda/HashHunter-ad/archive/refs/heads/main.zip
+# Extraia em: C:\scripts\HashHunter-ad\
 ```
 
 ---
 
 ### 3. Configurar o script
 
-Abra o arquivo `AD-PasswordAudit.ps1` e edite o bloco `$CONFIG` no topo:
+Abra o arquivo `hashhunter-ad.ps1` e edite o bloco `$CONFIG` no topo:
 
 ```powershell
 $CONFIG = @{
-    Servidor       = "NOME-DO-SEU-DC"       # Nome ou IP do Domain Controller
-    Dominio        = "dc=DOMINIO,dc=LOCAL"  # Naming context do seu domínio
-    Dicionario     = "C:\scripts\senhas.txt" # Caminho do seu dicionário
+    Servidor       = "NOME-DO-SEU-DC"                  # Nome ou IP do Domain Controller
+    Dominio        = "dc=DOMINIO,dc=LOCAL"             # Naming context do seu domínio
+    Dicionario     = "C:\scripts\senhas.txt"            # Caminho do seu dicionário
     HaveIBeenPwned = "C:\hibp\pwnedpasswords_ntlm.txt" # Caminho do arquivo HIBP
 }
 ```
@@ -154,8 +156,6 @@ haveibeenpwned-downloader --help
 > ```
 
 **Passo 3 — Baixar os hashes NTLM**
-
-Navegue até a pasta onde deseja salvar o arquivo e execute:
 
 ```powershell
 # Criar a pasta de destino
@@ -209,23 +209,19 @@ HaveIBeenPwned = "C:\hibp\pwnedpasswords_ntlm.txt"
 
 ### Opção B — Download via torrent
 
-Para conexões com suporte a torrent, o arquivo oficial está disponível no site do HIBP:
-
 1. Acesse: https://haveibeenpwned.com/Passwords
-2. Clique em **"Pwned Passwords"** → selecione o formato **NTLM ordered by hash**
+2. Selecione o formato **NTLM ordered by hash**
 3. Use um cliente torrent (qBittorrent, Transmission, etc.)
 
 ---
 
 ## 🚀 Como Usar
 
-### Executar o script
-
 Abra o **PowerShell como Administrador** no Domain Controller (ou em uma máquina com acesso de DC Sync) e execute:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\AD-PasswordAudit.ps1
+.\hashhunter-ad.ps1
 ```
 
 Você verá o menu interativo:
@@ -244,12 +240,12 @@ Você verá o menu interativo:
 Verifica problemas básicos sem arquivos externos:
 
 - Senhas em branco
-- Senhas iguais entre múltiplos usuários
+- Senhas idênticas entre múltiplos usuários
 - Contas com flag "senha nunca expira" ou "usuário não pode alterar senha"
 - Hashes LM presentes (protocolo legado inseguro)
 
 ```
-Digite a opção: 1
+Opção: 1
 ```
 
 ---
@@ -258,31 +254,30 @@ Digite a opção: 1
 
 Compara os hashes do AD com senhas de um arquivo texto (uma senha por linha).
 
-**Formato do arquivo dicionário** (`senhas-texto-purex.txt`):
+**Formato do arquivo dicionário:**
 ```
 Password123
 Admin@2024
 empresa2024
-...
 ```
 
-> 💡 Fontes de dicionários recomendadas: SecLists, RockYou, wordlists personalizadas com o nome da empresa, datas comemorativas, etc.
+> 💡 Fontes recomendadas: [SecLists](https://github.com/danielmiessler/SecLists), RockYou, wordlists personalizadas com o nome da empresa, anos e datas comemorativas.
 
 ```
-Digite a opção: 2
+Opção: 2
 ```
 
 ---
 
 ### Opção 3 — Auditoria com HIBP
 
-Compara os hashes NTLM do AD diretamente com a base de hashes comprometidos do HIBP.
+Compara os hashes NTLM do AD com a base de hashes comprometidos do HIBP.
 
-> ⚠️ Esta opção requer o arquivo HIBP (~30 GB) baixado previamente.  
+> ⚠️ Requer o arquivo HIBP (~30 GB) baixado previamente.  
 > Consulte a seção [Download do arquivo HIBP](#-download-do-arquivo-hibp-have-i-been-pwned).
 
 ```
-Digite a opção: 3
+Opção: 3
 ```
 
 > 🕐 A comparação pode levar de **alguns minutos a algumas horas** dependendo do tamanho do domínio e da velocidade do disco.
@@ -292,9 +287,9 @@ Digite a opção: 3
 ## 📁 Estrutura de Arquivos
 
 ```
-ad-password-audit/
+HashHunter-ad/
 │
-├── AD-PasswordAudit.ps1        # Script principal
+├── hashhunter-ad.ps1           # Script principal
 ├── README.md                   # Este arquivo
 │
 ├── wordlists/
@@ -329,7 +324,7 @@ $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
 
 **Download HIBP interrompido**
 ```powershell
-# O downloader retoma automaticamente de onde parou
+# O downloader retoma automaticamente de onde parou — basta reexecutar
 haveibeenpwned-downloader -n pwnedpasswords_ntlm
 ```
 
@@ -357,7 +352,8 @@ haveibeenpwned-downloader -n pwnedpasswords_ntlm -o
 **Daniel Donda**  
 🌐 [danieldonda.com](https://danieldonda.com)  
 🎓 [Hackers Hive — Plataforma de Treinamento em Cybersegurança](https://hackershive.com.br)  
-📺 YouTube: [@danieldonda](https://youtube.com/@danieldonda)
+📺 YouTube: [@danieldonda](https://youtube.com/@danieldonda)  
+🐙 GitHub: [github.com/danieldonda](https://github.com/danieldonda)
 
 ---
 
