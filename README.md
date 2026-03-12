@@ -1,4 +1,4 @@
-# 🔐 AD Password Audit — Hackers Hive
+# 🔐 AD Password Audit 
 
 > **Ferramenta PowerShell para auditoria de qualidade de senhas no Active Directory**  
 > Integração com dicionários personalizados e base de dados [Have I Been Pwned (HIBP)](https://haveibeenpwned.com/Passwords)
